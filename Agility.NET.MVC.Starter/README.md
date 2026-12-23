@@ -94,6 +94,12 @@ npm run dev & dotnet watch
 
 The site will be available at `https://localhost:5001` (or the port specified in your launch settings).
 
+## Preview and Web Studio
+
+- Preview mode is turned on by the `agilitypreviewkey` that Agility CMS adds to preview links, and is remembered in a cookie that holds that key. It needs `SecurityKey` in `AppSettings`: without it, preview stays off (except in Development, which always shows preview content). The preview bar can leave preview mode but not enter it.
+- The [Web Studio SDK](https://www.npmjs.com/package/@agility/web-studio-sdk) lets editors edit the page in place inside Agility CMS. `Views/PageTemplates/MainTemplate.cshtml` loads it only in preview mode and in Development, never on the live site. It works with the `data-agility-guid` attribute on `<body>` and the `data-agility-*` attributes on components.
+- Every response sends `Content-Security-Policy: frame-ancestors 'self' https://app.agilitycms.com`, so only the site itself and Agility CMS can show it in a frame. To let another site frame yours, add its origin to `FrameAncestors` in `Startup.cs`.
+
 ## Adding New Components
 
 To add a new Agility component:

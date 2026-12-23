@@ -490,6 +490,8 @@ This starter includes a webhook endpoint for cache invalidation at `/api/revalid
 | `/api/cache/tags`  | GET    | View all cached tags (debugging)           |
 | `/api/cache/clear` | POST   | Clear all cached data                      |
 
+`/api/cache/tags` and `/api/cache/clear` have no authentication, so they are mapped only when the app runs in the Development environment.
+
 ## Resources
 
 - [Agility CMS Documentation](https://agilitycms.com/docs)

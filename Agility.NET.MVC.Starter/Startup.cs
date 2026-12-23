@@ -20,6 +20,13 @@ namespace Agility.NET.MVC.Starter
 
         public IConfiguration Configuration { get; }
 
+        /// <summary>
+        /// Who may show this site in a frame. Agility CMS frames the site from https://app.agilitycms.com
+        /// for preview and Web Studio editing, so it must stay in the list.
+        /// To let another site frame yours, add its origin, e.g. "https://intranet.example.com".
+        /// </summary>
+        private static readonly string[] FrameAncestors = { "'self'", "https://app.agilitycms.com" };
+
 
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
@@ -48,6 +55,17 @@ namespace Agility.NET.MVC.Starter
                 app.UseExceptionHandler("/Error");
                 app.UseHsts();
             }
+
+            // Send frame-ancestors on every response, error pages included
+            app.Use(async (context, next) =>
+            {
+                context.Response.OnStarting(() =>
+                {
+                    context.Response.Headers["Content-Security-Policy"] = $"frame-ancestors {string.Join(" ", FrameAncestors)}";
+                    return System.Threading.Tasks.Task.CompletedTask;
+                });
+                await next();
+            });
 
             app.UseMiddleware<AgilityRedirectMiddleware>();
             app.UseHttpsRedirection();

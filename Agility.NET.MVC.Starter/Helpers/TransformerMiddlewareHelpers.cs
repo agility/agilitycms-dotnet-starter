@@ -157,20 +157,25 @@ namespace Agility.NET.MVC.Starter.Util.Helpers
             AppSettings appSettings
             )
         {
+            //without a security key there is no secret preview key, so preview stays off
+            if (string.IsNullOrEmpty(appSettings.SecurityKey)) return;
+
+            var expectedPreviewKey = Agility.NET.FetchAPI.Helpers.PreviewHelpers.GenerateAgilityPreviewKey(appSettings.SecurityKey);
+
             var agilityPreviewKey = httpContextAccessor.HttpContext?.Request.Query[Constants.AgilityPreviewKeyName]
                 .ToString();
 
             if (!string.IsNullOrEmpty(agilityPreviewKey)
-                && agilityPreviewKey == Agility.NET.FetchAPI.Helpers.PreviewHelpers.GenerateAgilityPreviewKey(appSettings.SecurityKey))
+                && PreviewHelpers.KeysMatch(agilityPreviewKey, expectedPreviewKey))
             {
                 //we are kicking into preview mode
                 // Set the preview cookie
-                PreviewHelpers.SetPreviewCookie(httpContextAccessor);
+                PreviewHelpers.SetPreviewCookie(httpContextAccessor, expectedPreviewKey);
 
                 // Set the IsPreview flag in the HttpContext
                 PreviewHelpers.SetPreviewMode(httpContextAccessor, true);
             }
-            else if (PreviewHelpers.CheckPreviewCookie(httpContextAccessor))
+            else if (PreviewHelpers.CheckPreviewCookie(httpContextAccessor, expectedPreviewKey))
             {
                 //if the preview cookie is already set, we are in preview mode
                 // Set the IsPreview flag in the HttpContext

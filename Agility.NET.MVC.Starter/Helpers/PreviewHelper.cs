@@ -29,42 +29,54 @@ namespace Agility.NET.MVC.Starter.Util.Helpers
 			httpContext.Items["IsPreview"] = isPreview;
 		}
 
-		public static void SetPreviewCookie(IHttpContextAccessor httpContextAccessor)
+		/// <summary>
+		/// Remember preview mode for the next requests. The cookie holds the preview key itself,
+		/// so it only turns preview on for someone who arrived with a valid key from Agility CMS.
+		/// Over HTTPS it is SameSite=None, Secure and Partitioned, so it is also kept while Agility CMS
+		/// shows the site in a frame (a cross-site frame doesn't send or keep a default Lax cookie).
+		/// </summary>
+		public static void SetPreviewCookie(IHttpContextAccessor httpContextAccessor, string previewKey)
 		{
 			if (httpContextAccessor.HttpContext == null) return;
 
 			var httpContext = httpContextAccessor.HttpContext;
 
-			httpContext.Response.Cookies.Delete("isPreview");
-			httpContext.Response.Cookies.Append(
-				 Constants.IsPreviewCookieName,
-				 "true",
-				 new CookieOptions()
-				 {
-					 Path = "/"
-				 }
-			);
-		}
-
-		public static bool CheckPreviewCookie(IHttpContextAccessor httpContextAccessor)
-		{
-			if (httpContextAccessor.HttpContext == null) return false;
-
-			var isPreview = httpContextAccessor.HttpContext.Request.Cookies[Constants.IsPreviewCookieName]?.ToLower();
-
-			if (!string.IsNullOrEmpty(isPreview)) return isPreview == "true";
-
-			httpContextAccessor.HttpContext.Response.Headers.TryGetValue("Set-Cookie", out var responseHeader);
-			var setCookie = responseHeader.FirstOrDefault();
-
-			if (setCookie == null) return isPreview == "true";
-
-			if (setCookie.Contains($@"{Constants.IsPreviewCookieName}=true"))
+			var options = new CookieOptions()
 			{
-				isPreview = "true";
+				Path = "/"
+			};
+
+			if (httpContext.Request.IsHttps)
+			{
+				options.Secure = true;
+				options.SameSite = SameSiteMode.None;
+				options.Extensions.Add("Partitioned");
 			}
 
-			return isPreview == "true";
+			httpContext.Response.Cookies.Delete(Constants.IsPreviewCookieName);
+			httpContext.Response.Cookies.Append(Constants.IsPreviewCookieName, previewKey, options);
+		}
+
+		/// <summary>
+		/// True when the request's preview cookie holds the current preview key.
+		/// </summary>
+		public static bool CheckPreviewCookie(IHttpContextAccessor httpContextAccessor, string expectedPreviewKey)
+		{
+			if (httpContextAccessor.HttpContext == null || string.IsNullOrEmpty(expectedPreviewKey)) return false;
+
+			var cookieValue = httpContextAccessor.HttpContext.Request.Cookies[Constants.IsPreviewCookieName];
+
+			return !string.IsNullOrEmpty(cookieValue) && KeysMatch(cookieValue, expectedPreviewKey);
+		}
+
+		/// <summary>
+		/// Compares two preview keys in constant time.
+		/// </summary>
+		public static bool KeysMatch(string given, string expected)
+		{
+			return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+				System.Text.Encoding.UTF8.GetBytes(given),
+				System.Text.Encoding.UTF8.GetBytes(expected));
 		}
 
 	}
