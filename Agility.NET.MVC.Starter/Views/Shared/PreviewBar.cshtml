@@ -3,13 +3,16 @@
 @functions {
 	private string IsPreview()
 	{
-		var isPreview = Context.Request.Cookies["isPreview"] ?? "false";
+		var isPreview = Agility.NET.MVC.Starter.Util.Helpers.PreviewHelpers.IsPreviewMode(Context) ? "true" : "false";
 
+		// Just entered preview with a key in the query string: reload the page without it
 		Context.Response.Headers.TryGetValue("Set-Cookie", out var cookie);
-		if (!cookie.ToString().Contains("isPreview=true;")) return isPreview;
+		if (isPreview == "true" && !string.IsNullOrEmpty(Context.Request.Query[Constants.AgilityPreviewKeyName])
+			&& cookie.ToString().Contains($"{Constants.IsPreviewCookieName}="))
+		{
+			Context.Response.Redirect(Context.Request.Path);
+		}
 
-		isPreview = "true";
-		Context.Response.Redirect(Context.Request.Path);
 		return isPreview;
 	}
 }
@@ -102,10 +105,18 @@ new SelectListItem(Constants.Live.ToUpper(), Constants.Live, isPreview == "false
 							Viewing <span class="font-bold">Published</span> Content
 						</p>
 					}
-					<button class="text-gray-200 bg-agility p-2 w-full rounded-md text-sm"
-							onclick="togglePreview('@isPreview')">
-						@(isPreview == "true" ? "View Live Mode" : "View Preview Mode")
-					</button>
+					@* Preview mode is entered only from Agility CMS, with a valid preview key; this bar can only leave it. *@
+					@if (isPreview == "true")
+					{
+						<button class="text-gray-200 bg-agility p-2 w-full rounded-md text-sm"
+								onclick="exitPreview()">
+							View Live Mode
+						</button>
+					}
+					else
+					{
+						<p class="text-center text-agility">To preview changes, open this page from Agility CMS.</p>
+					}
 				</div>
 			</div>
 		</div>
@@ -114,16 +125,9 @@ new SelectListItem(Constants.Live.ToUpper(), Constants.Live, isPreview == "false
 }
 
 <script>
-	function togglePreview(value) {
-
-		var cookieString;
-		if (value === "true") {
-			cookieString = "isPreview=false;path=/";
-		} else {
-			cookieString = "isPreview=true;path=/";
-		}
-
-		document.cookie = cookieString;
+	function exitPreview() {
+		// same attributes as the cookie the server sets, so this replaces it
+		document.cookie = "isPreview=false;path=/" + (location.protocol === "https:" ? ";secure;samesite=none;partitioned" : "");
 		location.reload();
 	}
 	function showMenu() {

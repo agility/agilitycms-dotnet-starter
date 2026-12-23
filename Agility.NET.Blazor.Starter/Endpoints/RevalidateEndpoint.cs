@@ -114,6 +114,10 @@ public static class RevalidateEndpoint
         .WithName("Revalidate")
         .WithTags("Cache");
 
+        // The two cache endpoints below have no authentication: anyone who can reach the site could
+        // list the cache or empty it. They are for local debugging, so they exist only in Development.
+        if (!app.Environment.IsDevelopment()) return;
+
         // Optional: Add an endpoint to view cached tags (useful for debugging)
         app.MapGet("/api/cache/tags", (IAgilityCacheService cacheService) =>
         {

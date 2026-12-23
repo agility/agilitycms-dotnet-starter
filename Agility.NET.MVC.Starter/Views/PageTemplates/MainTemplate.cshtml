@@ -31,7 +31,13 @@
             window.addEventListener('load', renderOnLoad);
         }
     </script>
-    <script src="https://unpkg.com/@@agility/web-studio-sdk@latest/dist/index.js"> </script>
+    @* Agility Web Studio SDK: in-context editing inside Agility CMS. Loaded only in preview mode
+       (a valid preview key from Agility CMS) and in development, never for visitors to the live site.
+       It works with the data-agility-* attributes on the page and components. *@
+    @if (Agility.NET.MVC.Starter.Util.Helpers.PreviewHelpers.IsPreviewMode(Context))
+    {
+        <script src="https://unpkg.com/@@agility/web-studio-sdk@latest/dist/index.js"> </script>
+    }
     
     @await RenderSectionAsync("SEO")
 </head>
